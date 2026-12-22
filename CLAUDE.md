@@ -91,3 +91,7 @@ For UI/UX/design, read `DESIGN.md`; for security-relevant engineering, read the 
 - Optional `kit rules add` rules declare `Applies When` triggers.
 
 <!-- END KIT-MANAGED CONTRACT -->
+
+## Project References
+
+- [Spatial Image-Encoded Agent Memory (Exploration)](docs/references/image-memory-exploration.md): problem framing, DNA-inspired reading controls, arXiv prior work, encoding schemes, dual-track prototype benchmarks (`16` made-up events), baseline comparisons (vector store vs SQLite), and open decisions.
