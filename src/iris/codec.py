@@ -186,13 +186,24 @@ def mutate_epigenetic_state(
     if len(decoded.ok_strips) != config.num_strips:
         raise ValueError("cannot mutate incomplete or corrupted surface PNG")
 
+    orig_by_idx = {
+        s.strip_idx: s
+        for s in decoded.strips
+        if s.status in (StripStatus.OK, StripStatus.OK_REPAIRED)
+    }
+
+    # preserve original strip membership so boundary-rounded timestamps never migrate strips
     found = False
+    strip_events: list[list[MemoryEvent]] = []
+    strip_edges: list[list[TrajectoryEdge]] = []
     updated_events: list[MemoryEvent] = []
-    for ev in decoded.events:
-        if ev.event_id == event_id:
-            found = True
-            updated_events.append(
-                MemoryEvent(
+    for idx in range(config.num_strips):
+        orig = orig_by_idx[idx]
+        evs_for_strip: list[MemoryEvent] = []
+        for ev in orig.events:
+            if ev.event_id == event_id:
+                found = True
+                ev = MemoryEvent(
                     event_id=ev.event_id,
                     timestamp_h=ev.timestamp_h,
                     idea_y=ev.idea_y,
@@ -202,9 +213,10 @@ def mutate_epigenetic_state(
                     state=new_state,
                     epi_rev=ev.epi_rev + 1,
                 )
-            )
-        else:
+            evs_for_strip.append(ev)
             updated_events.append(ev)
+        strip_events.append(evs_for_strip)
+        strip_edges.append(list(orig.edges))
 
     if not found:
         raise KeyError(f"event_id not found: {event_id}")
@@ -212,10 +224,6 @@ def mutate_epigenetic_state(
     all_edges = decoded.edges
     raw_surface = render_surface_raw(updated_events, all_edges, config)
     surface_upper = quantize_surface_upper(raw_surface, config)
-    strip_events, strip_edges = _partition_by_strip(updated_events, all_edges, config)
-
-    # map original immutable content bytes + CRCs by strip_idx so Region 1 stays bit-identical
-    orig_by_idx = {s.strip_idx: s for s in decoded.strips if s.status in (StripStatus.OK, StripStatus.OK_REPAIRED)}
 
     fused = np.empty_like(surface_upper)
     for idx in range(config.num_strips):

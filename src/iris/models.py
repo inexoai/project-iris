@@ -122,10 +122,13 @@ class SurfaceConfig:
             raise ValueError("surface dimensions must be at least 64x64")
         if self.num_strips < 1:
             raise ValueError("num_strips must be >= 1")
-        if self.width // self.num_strips < 20:
-            raise ValueError("each time-strip must be at least 20 pixels wide")
         if self.lsb_bits not in (2, 4):
             raise ValueError("lsb_bits must be 2 or 4")
+        min_strip_w = 20 if self.lsb_bits == 4 else 24
+        if min(self.strip_bounds(i)[1] - self.strip_bounds(i)[0] for i in range(self.num_strips)) < min_strip_w:
+            raise ValueError(
+                f"each time-strip must be at least {min_strip_w} pixels wide for lsb_bits={self.lsb_bits}"
+            )
         if self.duration_h <= 0:
             raise ValueError("duration_h must be > 0")
 

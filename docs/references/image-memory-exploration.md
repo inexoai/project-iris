@@ -7,7 +7,7 @@ The initial exploration in this repository tested the wrong artifact: a `2180 x 
 Replacing human UI cards with a **time-boxed, bit-plane layered trajectory surface** (`512 x 512` px lossless RGB PNG, upper `4` bits/channel for temporal trajectory geometry, lower `4` bits/channel for self-decoding vertical time-strips with zlib + GF(256) RS-ECC + CRC32) flips the core economics:
 
 - **Smaller on disk than SQLite across all tested scales (`16` to `2,000` events):** `11.7 KB` vs `28.7 KB` at `16` events (`2.46x` smaller), `55.0 KB` vs `167.9 KB` at `500` events (`3.06x` smaller), and `132.1 KB` vs `569.3 KB` at `2,000` events (`4.31x` smaller; `4.18x` smaller than raw JSON and `2.03x` the size of raw gzipped JSON while carrying a full RGB trajectory surface, RS-ECC parity, and tamper digests).
-- **1,430x higher effective payload density (`2,105,698 B/MP` at `2,000` events vs `1,472 B/MP`):** A single `512 x 512` weekly PNG packs up to **`10,937` synthetic events (`3.02 MB` raw JSON, `98,433` payload words)** before saturating strip capacity.
+- **1,431x higher effective payload density (`2,105,698 B/MP` at `2,000` events vs `1,472 B/MP`):** A single `512 x 512` weekly PNG packs up to **`10,937` synthetic events (`3.02 MB` raw JSON, `98,433` payload words)** before saturating strip capacity.
 - **Flat fixed VLM vision-token budget (`255` GPT-4o high / `350` Claude / `258` Gemini):** `2.25x` fewer tokens than compact TSV at `16` events, `73.7x` fewer at `500` events, and `295.6x` fewer at `2,000` events (`541.2x` fewer than JSON). That fixed budget delivers **whole-week trajectory gestalt** (bursts, quiet gaps, converging lines, supersession clusters, fold arcs), paired with `11.5-33.5 ms` deterministic crop decoding for exact record drill-down.
 - **Honest limit:** SQLite still wins cleanly on raw query latency (`0.015-0.823 ms`, `~41x` faster than PNG crop decode at `2,000` events) and on ad-hoc cross-year relational OLTP queries (`WHERE user_id = ?`). Project Iris is a portable, high-density, time-boxed multimodal memory unit, not an OLTP database replacement.
 
@@ -65,12 +65,12 @@ Reproduced directly via `python3 benchmarks/run_benchmark.py` (`512 x 512` px, `
 
 | Scale (Events / Edges) | Iris PNG (Full / Crop) | SQLite (Indexed) | Raw JSON | Gzip JSON | Compact TSV | Raw Density (`B/MP`) | Iris Encode / Decode / Crop (`ms`) | SQLite Write / Crop Query (`ms`) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| **`16` / `15`** | `11.4 KB` / `6.2 KB` | `28.0 KB` | `3.9 KB` | `1.0 KB` | `2.2 KB` | `15,377` | `34.8` / `11.7` / `11.8` | `4.0` / `0.015` |
-| **`100` / `131`** | `27.9 KB` / `13.8 KB` | `52.0 KB` | `26.6 KB` | `4.0 KB` | `14.7 KB` | `104,065` | `31.1` / `13.0` / `11.5` | `3.8` / `0.051` |
-| **`500` / `683`** | `53.7 KB` / `26.5 KB` | `164.0 KB` | `134.4 KB` | `17.2 KB` | `73.5 KB` | `524,963` | `51.5` / `19.8` / `16.8` | `4.9` / `0.228` |
-| **`2,000` / `2,755`** | `129.0 KB` / `55.1 KB` | `556.0 KB` | `539.1 KB` | `63.6 KB` | `294.4 KB` | `2,105,698` | `162.3` / `50.4` / `33.5` | `11.0` / `0.823` |
+| **`16` / `15`** | `11.7 KB` / `6.3 KB` | `28.7 KB` | `4.0 KB` | `1.0 KB` | `2.3 KB` | `15,377` | `34.8` / `11.7` / `11.8` | `4.0` / `0.015` |
+| **`100` / `131`** | `28.5 KB` / `14.2 KB` | `53.2 KB` | `27.3 KB` | `4.1 KB` | `15.0 KB` | `104,065` | `31.1` / `13.0` / `11.5` | `3.8` / `0.051` |
+| **`500` / `683`** | `55.0 KB` / `27.1 KB` | `167.9 KB` | `137.6 KB` | `17.6 KB` | `75.2 KB` | `524,963` | `51.5` / `19.8` / `16.8` | `4.9` / `0.228` |
+| **`2,000` / `2,755`** | `132.1 KB` / `56.5 KB` | `569.3 KB` | `552.0 KB` | `65.1 KB` | `301.5 KB` | `2,105,698` | `162.3` / `50.4` / `33.5` | `11.0` / `0.823` |
 
-*Binary KiB (`1024 B`) shown above; exact byte counts: PNG `11,666`, `28,529`, `54,963`, `132,105 B` vs SQLite `28,672`, `53,248`, `167,936`, `569,344 B`.*
+*Decimal KB (`1,000 B`) used throughout; exact byte counts: PNG `11,666`, `28,529`, `54,963`, `132,105 B` vs SQLite `28,672`, `53,248`, `167,936`, `569,344 B`.*
 
 **Maximum single-canvas capacity probe (`512 x 512`, `4` LSB bits/ch):** `10,937` synthetic events (`3,023,843 B` raw JSON, `98,433` payload words) decoded cleanly with `7/7` OK strips before daily strip capacity saturated.
 
@@ -98,7 +98,7 @@ Evaluated on focal events inside Tue..Thu (`36h..84h`): temporal ground truth = 
 
 *Note on the `16`-event row:* With only `16` events across `7` days, `top-10` retrieves `62.5%` of the entire dataset by brute count, while multi-day sequential edges exit the `3`-day Tue..Thu crop (and are explicitly flagged by `trace_idea_lineage` in `external_refs` so the reader knows which adjacent day to fetch). At realistic weekly densities (`100` to `2,000` events), vector top-k recall collapses to `0.0-1.7%` on temporal neighbors and `0.0-26.1%` on causal trajectories while a single Iris crop holds `98.0-100.0%`.
 
-### Automated Verification Suite (`13 / 13` Passed in `0.99s`)
+### Automated Verification Suite (`16 / 16` Passed in `~1.0s`)
 
 Run via `python3 -m pytest -v` (`tests/test_iris_codec.py`):
 
@@ -106,12 +106,12 @@ Run via `python3 -m pytest -v` (`tests/test_iris_codec.py`):
 2. `test_roundtrip_scales[16, 100, 500, 2000]`: `100%` exact event, payload, state, and edge round-trips across all 4 scales.
 3. `test_perceptual_transparency_bounds`: `max_delta <= 15` vs upper plane and `PSNR >= 28 dB` vs raw surface.
 4. `test_standalone_time_window_crop_and_lineage`: zero-index Tue..Thu decode plus cross-boundary `external_refs` lineage tracing.
-5. `test_offgrid_boundary_clipping_all_four_directions`: explicit `CLIPPED_LEFT`, `CLIPPED_RIGHT`, `CLIPPED_TOP`, and `CLIPPED_BOTTOM` flags on arbitrary off-grid crops.
-6. `test_non_destructive_epigenetic_mutation`: `LIVE -> RETIRED` modifies `0` immutable birth-content bytes across all 7 strips (`content_crc32` bit-identical) while updating `surface_crc32`.
+5. `test_offgrid_boundary_clipping_all_four_directions` & `test_right_edge_header_truncation_emits_single_clipped_right`: explicit `CLIPPED_LEFT`, `CLIPPED_RIGHT`, `CLIPPED_TOP`, and `CLIPPED_BOTTOM` flags on arbitrary off-grid crops, including mid-header right-edge truncation without duplicate `CLIPPED_TOP`.
+6. `test_non_destructive_epigenetic_mutation` & `test_epigenetic_mutation_preserves_boundary_rounded_timestamp`: `LIVE -> RETIRED` modifies `0` immutable birth-content bytes across all 7 strips (`content_crc32` bit-identical) while updating `surface_crc32` and preserving strip membership on boundary-rounded timestamps.
 7. `test_mild_noise_repair_heavy_corrupt_and_surface_tamper`: mild 4-pixel lower-bit noise auto-repaired (`OK_REPAIRED`), 20-pixel corruption isolated to `CORRUPT_PAYLOAD`, and `1`-bit upper-plane tamper immediately flagged `TAMPER_SURFACE`.
 8. `test_lossy_jpeg_rejected`: JPEG Q=95 produces `0` false-OK strips.
 9. `test_multiscale_downsample_preserves_surface_gestalt`: `2x` and `4x` mipmaps maintain `> 0.98` correlation with clean surface and `0` false-OK substrate decodes.
-10. `test_lsb_2bit_mode_roundtrip`: configurable `lsb_bits=2` mode caps max delta at `<= 3` with exact round-trip.
+10. `test_lsb_2bit_mode_roundtrip` & `test_lsb_2bit_rejects_narrow_strip_collision`: configurable `lsb_bits=2` mode caps max delta at `<= 3` with exact round-trip and rejects strip widths below `24` px.
 
 ---
 
@@ -119,7 +119,7 @@ Run via `python3 -m pytest -v` (`tests/test_iris_codec.py`):
 
 ### Where Project Iris Genuinely Wins
 - **Two-stage multimodal memory ("1000 words on top of packed data"):** A VLM scans a full week's `512 x 512` trajectory surface in `255-350` fixed tokens (even when the week holds `2,000` events / `75,371` TSV tokens), identifies bursts, dead branches, or converging ideas visually, and then crops the exact `(t1..t2)` window for `11-34 ms` deterministic payload decode from the **same file**.
-- **Self-contained disk efficiency:** Because unused strip rows stay zero-padded and payloads are zlib-compressed inside the lower 4 bits, the single PNG is **`1.86x` to `4.31x` smaller on disk than an indexed SQLite database** across `16` to `2,000` events, while carrying both the visual map and RS-ECC tamper-bound records.
+- **Self-contained disk efficiency:** Because unused strip rows stay zero-padded and payloads are zlib-compressed inside the lower 4 bits, the single PNG is **`1.87x` to `4.31x` smaller on disk than an indexed SQLite database** across `16` to `2,000` events, while carrying both the visual map and RS-ECC tamper-bound records.
 - **Temporal and causal neighborhood recall vs vector stores:** `100%` temporal neighbor recall and `98-100%` trajectory recall in one geometric crop at `100-2,000` events, where semantic top-k recall drops near `0%`.
 - **Native 2D multi-scale operations:** Downsampling `4x` produces a faithful `128 x 128` visual summary (`r >= 0.982`) without re-querying or re-rendering raw text.
 
@@ -154,4 +154,4 @@ The initial exploration (PR `#2`) prototyped a human-readable Kanban swimlane da
 
 ## TL;DR
 
-Dropping human Kanban UI chrome for a `512 x 512` bit-plane **layered trajectory surface** (upper `4` bits = temporal trajectory geometry, lower `4` bits = self-decoding RS-ECC vertical time-strips) completely reverses the prior negative findings: the PNG is **`1.86x-4.31x` smaller on disk than SQLite** across `16-2,000` events, packs up to **`10,937` events (`3.02 MB` JSON)** in one `512 x 512` weekly image (`1,430x` denser than the old prototype), holds a flat **`255-350` VLM vision tokens** for whole-week trajectory gestalt (`73.7x-295.6x` cheaper than TSV at `500-2,000` events), achieves **`100%` temporal and `98-100%` trajectory recall** on crops vs `0-1.7%` for vector top-10, and passes **`13/13` integrity, crop, epigenetic, and tamper tests**. SQLite remains superior for sub-millisecond OLTP range queries and cross-year ad-hoc indexing; Iris wins as a portable, time-boxed multimodal memory unit.
+Dropping human Kanban UI chrome for a `512 x 512` bit-plane **layered trajectory surface** (upper `4` bits = temporal trajectory geometry, lower `4` bits = self-decoding RS-ECC vertical time-strips) completely reverses the prior negative findings: the PNG is **`1.87x-4.31x` smaller on disk than SQLite** across `16-2,000` events, packs up to **`10,937` events (`3.02 MB` JSON)** in one `512 x 512` weekly image (`1,431x` denser than the old prototype), holds a flat **`255-350` VLM vision tokens** for whole-week trajectory gestalt (`73.7x-295.6x` cheaper than TSV at `500-2,000` events), achieves **`100%` temporal and `98-100%` trajectory recall** on crops vs `0-1.7%` for vector top-10, and passes **`16/16` integrity, crop, epigenetic, and tamper tests**. SQLite remains superior for sub-millisecond OLTP range queries and cross-year ad-hoc indexing; Iris wins as a portable, time-boxed multimodal memory unit.

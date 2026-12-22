@@ -434,7 +434,6 @@ def run_all(write_assets: bool = True) -> dict[str, object]:
         raw_tsv = serialize_tsv(events, edges)
         crop_events = crop_decoded.events
         crop_edges = crop_decoded.edges
-        crop_json = serialize_json(crop_events, crop_edges)
         crop_tsv = serialize_tsv(crop_events, crop_edges)
 
         sq = benchmark_sqlite(events, edges, 24.0, 96.0)

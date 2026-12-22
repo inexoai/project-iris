@@ -22,7 +22,7 @@
 
 ## Environment Preflights
 
-- Working directory: repository root (`/agent/repos/project-iris` in Cloud Agent VMs, or local linked worktree).
+- Working directory: repository root (linked worktree or local clone).
 - Supported toolchain: Python `3.11+` (verified on Python `3.12.3`), `numpy>=1.26`, `pillow>=10.0`, `pytest>=8.0`, and `kit v3.0.74` (Go CLI).
 - Harmless preflight command: `python3 -c "import PIL, numpy, pytest; print(PIL.__version__, numpy.__version__, pytest.__version__)"`.
 - No external databases, containers, cloud accounts, or network services are required for tests or benchmarks (SQLite runs against temporary files via stdlib `sqlite3`).
@@ -45,7 +45,7 @@
 
 ## CI Performance
 
-- Local `make test` completes in `~1.0s` (`13` tests including `2,000`-event round-trip).
+- Local `make test` completes in `~1.0s` (`16` tests including `2,000`-event round-trip).
 - Local `make bench` completes in `~5-7s` (including binary-search max-capacity probe up to `10,937` events).
 
 ## Known Gaps

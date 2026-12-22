@@ -327,3 +327,46 @@ def test_lsb_2bit_mode_roundtrip() -> None:
     res = decode_surface(png_bytes)
     assert len(res.ok_strips) == 7
     assert len(res.events) == 100
+
+
+def test_lsb_2bit_rejects_narrow_strip_collision() -> None:
+    with pytest.raises(ValueError, match="at least 24 pixels wide"):
+        SurfaceConfig(width=64, height=64, num_strips=3, lsb_bits=2)
+
+
+def test_epigenetic_mutation_preserves_boundary_rounded_timestamp() -> None:
+    cfg = SurfaceConfig(width=512, height=512, duration_h=168.0, num_strips=7, lsb_bits=4)
+    ev = MemoryEvent(
+        event_id="E_EDGE",
+        timestamp_h=23.99999,
+        idea_y=0.5,
+        topic="auth",
+        payload="boundary timestamp rounding check",
+        state=EpigeneticState.LIVE,
+    )
+    png = encode_surface([ev], [], cfg)
+    assert isinstance(png, bytes)
+    mutated = mutate_epigenetic_state(png, "E_EDGE", EpigeneticState.RETIRED, cfg)
+    decoded = decode_surface(mutated)
+    assert len(decoded.ok_strips) == 7
+    got = next(e for e in decoded.events if e.event_id == "E_EDGE")
+    assert got.state is EpigeneticState.RETIRED
+    assert got.epi_rev == 1
+
+
+def test_right_edge_header_truncation_emits_single_clipped_right() -> None:
+    cfg = SurfaceConfig(width=512, height=512, duration_h=168.0, num_strips=7, lsb_bits=4)
+    events, edges = make_synthetic_week(40, seed=13)
+    png = encode_surface(events, edges, cfg)
+    assert isinstance(png, bytes)
+    img = Image.open(io.BytesIO(png)).convert("RGB")
+
+    # slice 8px into strip 4's 16px header box (top is intact, only right edge is clipped)
+    x_cut = cfg.strip_bounds(4)[0] + 8
+    buf = io.BytesIO()
+    img.crop((0, 0, x_cut, img.height)).save(buf, format="PNG")
+    res = decode_surface(buf.getvalue())
+    assert [s.strip_idx for s in res.ok_strips] == [0, 1, 2, 3]
+    assert len(res.clipped_strips) == 1
+    assert res.clipped_strips[0].strip_idx == 4
+    assert res.clipped_strips[0].clip_flags == ("CLIPPED_RIGHT",)

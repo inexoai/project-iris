@@ -289,7 +289,7 @@ def _decode_with_lsb(rgb: np.ndarray, lsb_bits: int) -> list[DecodedStrip]:
     upper_mask = np.uint8(0xFF ^ ((1 << lsb_bits) - 1))
     results: list[DecodedStrip] = []
     seen_strip_indices: set[int] = set()
-    claimed_x: set[int] = set()
+    truncated_right_by_x: dict[int, DecodedStrip] = {}
 
     # 1. Scan top rows for strip headers (fuzzy magic >= 3/4 so RS repairs magic flips)
     if h >= hdr_rows:
@@ -305,15 +305,15 @@ def _decode_with_lsb(rgb: np.ndarray, lsb_bits: int) -> list[DecodedStrip]:
             # header starts near right edge and is truncated horizontally
             if x + _HEADER_BOX_W > w:
                 if sim == 4:
-                    results.append(
-                        DecodedStrip(
-                            strip_idx=-1,
-                            status=StripStatus.CLIPPED,
-                            x_offset=x,
-                            clip_flags=("CLIPPED_RIGHT",),
-                            detail="header truncated at right crop boundary",
-                        )
+                    entry = DecodedStrip(
+                        strip_idx=-1,
+                        status=StripStatus.CLIPPED,
+                        x_offset=x,
+                        clip_flags=("CLIPPED_RIGHT",),
+                        detail="header truncated at right crop boundary",
                     )
+                    results.append(entry)
+                    truncated_right_by_x[x] = entry
                     x += probe_px
                     continue
                 x += 1
@@ -381,7 +381,6 @@ def _decode_with_lsb(rgb: np.ndarray, lsb_bits: int) -> list[DecodedStrip]:
                 continue
 
             seen_strip_indices.add(strip_idx)
-            claimed_x.add(x)
 
             # check right and bottom boundary clipping
             clip_flags: list[str] = []
@@ -560,6 +559,10 @@ def _decode_with_lsb(rgb: np.ndarray, lsb_bits: int) -> list[DecodedStrip]:
     # 3. Detect CLIPPED_TOP via bottom-left corner sentinels when top rows were cropped out
     if h >= 2 and w >= sent_px:
         for sx, sidx in _scan_row_sentinel(rgb[h - 1], BOT_START_MAGIC, lsb_bits):
+            if sx in truncated_right_by_x:
+                truncated_right_by_x[sx].strip_idx = sidx
+                seen_strip_indices.add(sidx)
+                continue
             if sidx not in seen_strip_indices:
                 seen_strip_indices.add(sidx)
                 results.append(
