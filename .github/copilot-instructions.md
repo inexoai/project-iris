@@ -94,4 +94,5 @@ For UI/UX/design, read `DESIGN.md`; for security-relevant engineering, read the 
 
 ## Project References
 
-- [Spatial Image-Encoded Agent Memory (Exploration)](docs/references/image-memory-exploration.md): problem framing, DNA-inspired reading controls, arXiv prior work, encoding schemes, dual-track prototype benchmarks (`16` made-up events), baseline comparisons (vector store vs SQLite), and open decisions.
+- [Layered Trajectory Surface Spec](docs/specs/0001-layered-trajectory-surface/SPEC.md): course-corrected architecture, `4b/4b` bit-plane layering, decisions, discoveries, and validation.
+- [Spatial Image-Encoded Agent Memory (Exploration)](docs/references/image-memory-exploration.md): course-corrected thesis, `16..2,000`-event layered surface benchmarks (`10,937`-event capacity probe), SQLite/vector baselines, superseded Kanban UI track, and open decisions.

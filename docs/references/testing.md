@@ -4,52 +4,51 @@
 
 - Record the project's durable commands, suites, environments, automation, and evidence expectations
 - Follow `rules/testing-and-environment-validation.md` for the mandatory cross-project testing and production-safety contract
-- Keep feature-specific testing details in the current feature's `SPEC.md` VALIDATION and OUTCOME sections; legacy staged flows may still use `PLAN.md` or `TASKS.md`
+- Keep feature-specific testing details in the current feature's `SPEC.md` VALIDATION and OUTCOME sections
 
 ## Code-Level Validation
 
 | Layer | Command | PR workflow or check | Required | Notes |
 | --- | --- | --- | --- | --- |
-| Project-specific | Document the canonical command | Document the GitHub Actions job | yes or no | Record fixtures, services, and scope |
+| Unit & integrity suite | `make test` (`python3 -m pytest -v`) | Local validation (no Python CI workflow configured yet) | yes | Covers RS-ECC repair/rejection, `16..2,000`-event round-trips, standalone crops, 4-direction clipping, non-destructive epigenetic mutation, 1-bit visual tamper detection, JPEG rejection, `2x`/`4x` mipmaps, and 2-bit LSB mode (`tests/test_iris_codec.py`). |
+| Benchmark & capacity check | `make bench` (`python3 benchmarks/run_benchmark.py --no-write-assets`) | Local validation | yes | Verifies `16`, `100`, `500`, `2,000`-event encode/decode/crop against SQLite, JSON/gzip/TSV, PSNR bounds, vector recall, and single-image capacity probe. |
+| Project contract check | `kit check --project && kit health && kit config check --json` | Local validation | yes | Verifies Kit v3.0.74 contract coherence, zero drift, and valid `.kit.yaml` schema. |
 
 ## High-Level Suites
 
 | Suite | Type | Environment | Command | Automation | Evidence |
 | --- | --- | --- | --- | --- | --- |
-| Project-specific | end-to-end or live-integration | local or production | Document the ordered invocation | PR, post-deploy, or manual fallback | `tmp/<UTC-date>/<test>/<run-number>/` |
+| Asset regeneration & visual check | Prototype artifact generation | local | `python3 benchmarks/run_benchmark.py` | manual | `docs/references/assets/week-trajectory-surface.png`, `docs/references/assets/week-trajectory-crop.png` |
 
 ## Environment Preflights
 
-- Record the project command environment here, or link its existing environment reference; use .kit.yaml shell.command only for an explicit project invocation, otherwise resolve the current user environment
-- Specify the working directory, supported shells/hosts or container, toolchain versions, approved activation procedure, and harmless shell/tool verification commands
-- Record local versus CI differences and required variable names without values; resolve personal host configuration from each user's global instructions
-- Document exact local topology, target identity, deployed-version checks, dependencies, and timeouts
-- Document which environments are not applicable instead of creating artificial suites
+- Working directory: repository root (linked worktree or local clone).
+- Supported toolchain: Python `3.11+` (verified on Python `3.12.3`), `numpy>=1.26`, `pillow>=10.0`, `pytest>=8.0`, and `kit v3.0.74` (Go CLI).
+- Harmless preflight command: `python3 -c "import PIL, numpy, pytest; print(PIL.__version__, numpy.__version__, pytest.__version__)"`.
+- No external databases, containers, cloud accounts, or network services are required for tests or benchmarks (SQLite runs against temporary files via stdlib `sqlite3`).
+- Staging and production environments are not applicable (library/prototype stage).
 
 ## Credentials And Test Data
 
-- List credential and secret names without values
-- Document synthetic-data naming, rate and cost limits, cleanup, and retention
-- Follow `rules/deletion-safety.md` for cleanup: default retained state to recoverable deletion and require exact post-outline manual confirmation before hard delete
+- No credentials or secrets are required for local tests or benchmarks.
+- All test and benchmark datasets are deterministic synthetic time-ordered interaction streams generated in memory (`make_synthetic_week` / `generate_week_dataset`).
+- SQLite benchmark databases are created in temporary files and removed immediately in `finally` blocks.
 
 ## Evidence And Retention
 
-- Keep `tmp/` ignored and record CI artifact locations and retention
-- Keep `tests/RUN_STATUS.md` curated at meaningful validation milestones
+- Keep `tmp/` ignored if used for scratch artifacts.
+- Record validation outputs and outcomes in the active feature `SPEC.md` (`docs/specs/0001-layered-trajectory-surface/SPEC.md`) and pull request `Evidence` section.
 
 ## Automation And Fallbacks
 
-- Map code-level checks to pull-request jobs and high-level suites to PR or post-deployment jobs when feasible
-- Document ordered operator commands when safe automation is unavailable
+- Repository currently runs Kit-managed workflows (`.github/workflows/auto-assign.yml`, `mint-release.yaml`, `readme-application-card.yml`); Python test execution is currently run locally via `make test` and `make bench`.
 
 ## CI Performance
 
-- Target PR wall-clock latency: record p50 and p95 targets (for example, p50 < 60s)
-- Parallelism and sharding: document independent PR jobs, native parallel flags, and timing-based matrix sharding thresholds
-- Caching and snapshots: record checkout depth, dependency/build/lint cache keys, and any DB snapshot strategy
-- Runner sizing: record runner class, measured boot latency, and scaling tier
-- Scope rules: keep 100% of unit tests running on code changes; list any diff- or path-scoped non-unit checks
+- Local `make test` completes in `~1.0s` (`16` tests including `2,000`-event round-trip).
+- Local `make bench` completes in `~5-7s` (including binary-search max-capacity probe up to `10,937` events).
 
 ## Known Gaps
 
-- Record partial, blocked, skipped, and unavailable validation literally
+- No GitHub Actions workflow runs `pytest` automatically on pull requests yet.
+- Live hosted VLM QA accuracy evaluation (testing whether real frontier VLMs locate bursts and choose crop windows from `week-trajectory-surface.png`) is not yet implemented; VLM token costs are currently computed from documented provider tile formulas.
